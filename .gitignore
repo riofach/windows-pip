@@ -31,3 +31,6 @@ desktop.ini
 .worktrees/
 spike/**/bin/
 spike/**/obj/
+
+## Publish output
+publish/
