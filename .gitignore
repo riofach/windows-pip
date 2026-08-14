@@ -1,0 +1,33 @@
+## .NET build output
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+*.userprefs
+
+## Rider / Visual Studio
+.vs/
+.idea/
+*.sln.docstates
+
+## NuGet
+*.nupkg
+packages/
+.nuget/
+
+## Test / coverage
+[Tt]est[Rr]esult*/
+coverage*.json
+coverage*.xml
+*.coverage
+
+## OS
+Thumbs.db
+desktop.ini
+
+## Local scratch
+.worktrees/
+spike/**/bin/
+spike/**/obj/
