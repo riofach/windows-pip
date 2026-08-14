@@ -11,6 +11,15 @@ NOTIFY_ICON_MESSAGE
 LoadIcon
 DestroyIcon
 
+// Tray context menu: the app's only way out (lifecycle only, not source selection)
+CreatePopupMenu
+AppendMenu
+DestroyMenu
+TrackPopupMenuEx
+MENU_ITEM_FLAGS
+TRACK_POPUP_MENU_FLAGS
+PostMessage
+
 // U3 - the frame window
 GetWindowLongPtr
 SetWindowLongPtr

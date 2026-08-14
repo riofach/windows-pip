@@ -65,6 +65,10 @@ The app starts with no window. Look for its tray icon.
 | Move the frame | Hold `Alt`, drag anywhere on it |
 | Resize the frame | Hold `Alt`, drag an edge or corner |
 | Resize from anywhere | Hold `Alt`, drag with the **right** button |
+| Detach or quit | Right-click the tray icon |
+
+Windows 11 tends to file new tray icons under the overflow chevron rather than showing
+them on the taskbar, so look behind the `^` if you cannot see it.
 
 In the picker: type to filter, arrows to move, `Enter` to mirror, `Escape` to cancel.
 Windows that cannot be mirrored are listed with the reason rather than hidden, and the

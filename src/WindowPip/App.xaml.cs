@@ -39,7 +39,15 @@ public partial class App : Application
         _messageWindow = new MessageOnlyWindow();
         _messageWindow.MessageReceived += OnMessage;
 
-        _tray = new TrayHost(_messageWindow.Handle);
+        // Owns its own HWND rather than borrowing the message-only one, because the
+        // tray menu needs a foreground-capable owner. See TrayHost's remarks.
+        _tray = new TrayHost();
+        _tray.DetachRequested += OnDetach;
+
+        // Posted rather than called straight through. The request arrives from inside
+        // the tray window's message hook, and shutting down disposes that very
+        // window -- so the hook and the menu's modal loop have to unwind first.
+        _tray.ExitRequested += () => Dispatcher.BeginInvoke(new Action(() => Shutdown()));
         _tray.Show(TrayStatusText.For(null, MirrorState.Idle));
 
         _frame = new FrameWindow();
@@ -53,8 +61,17 @@ public partial class App : Application
 
         // Sampling is tied to having something to mirror: idle, the app runs no
         // timers at all.
-        _mirror.Attached += title => _interaction.Start(title);
-        _mirror.Detached += () => _interaction.Stop();
+        _mirror.Attached += title =>
+        {
+            _interaction.Start(title);
+            _tray.CanDetach = true;
+        };
+
+        _mirror.Detached += () =>
+        {
+            _interaction.Stop();
+            _tray.CanDetach = false;
+        };
 
         // On drag release, not on every geometry change: one file write per drag
         // rather than one per mouse movement (R15).
