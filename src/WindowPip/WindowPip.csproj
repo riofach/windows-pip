@@ -21,6 +21,10 @@
     <IncludePackageReferencesDuringMarkupCompilation>true</IncludePackageReferencesDuringMarkupCompilation>
     <!-- 4. Overflow checking makes the invalid-handle sentinel (-1) throw on cast. -->
     <CheckForOverflowUnderflow>false</CheckForOverflowUnderflow>
+
+    <!-- Writes the CsWin32 output to obj/generated so the real signatures are
+         inspectable instead of guessed at. Harmless to leave on. -->
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
   </PropertyGroup>
 
   <ItemGroup>
