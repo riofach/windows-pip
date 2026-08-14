@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <RootNamespace>WindowPip</RootNamespace>
+    <AssemblyName>WindowPip</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+
+    <!-- KTD3: four settings that belong in the first commit, not a later debugging session. -->
+    <!-- 1. CsWin32 generates pointer-using code. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- 2. SetWindowLongPtr/GetWindowLongPtr are only generated for an architecture-committed build. -->
+    <PlatformTarget>x64</PlatformTarget>
+    <!-- 3. Without this the WPF inner build drops the source generator and fails with a
+         bare "Microsoft.Windows.Sdk does not exist" that names nothing useful. -->
+    <IncludePackageReferencesDuringMarkupCompilation>true</IncludePackageReferencesDuringMarkupCompilation>
+    <!-- 4. Overflow checking makes the invalid-handle sentinel (-1) throw on cast. -->
+    <CheckForOverflowUnderflow>false</CheckForOverflowUnderflow>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.CsWin32" Version="0.3.298">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="NativeMethods.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- CsWin32 generates internal types, so every wrapper that touches one is
+         internal too. That is the pattern, not a workaround: generated types must
+         not escape into signatures the rest of the app binds against. -->
+    <InternalsVisibleTo Include="WindowPip.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,57 @@
+// U2 - hotkeys and tray presence
+RegisterHotKey
+UnregisterHotKey
+HOT_KEY_MODIFIERS
+WM_HOTKEY
+
+Shell_NotifyIcon
+NOTIFYICONDATAW
+NOTIFY_ICON_DATA_FLAGS
+NOTIFY_ICON_MESSAGE
+LoadIcon
+DestroyIcon
+
+// U3 - the frame window
+GetWindowLongPtr
+SetWindowLongPtr
+SetWindowPos
+WINDOW_EX_STYLE
+WINDOW_STYLE
+SET_WINDOW_POS_FLAGS
+SetLayeredWindowAttributes
+LAYERED_WINDOW_ATTRIBUTES_FLAGS
+
+// U4 - the mirror
+DwmRegisterThumbnail
+DwmUnregisterThumbnail
+DwmUpdateThumbnailProperties
+DwmQueryThumbnailSourceSize
+DWM_THUMBNAIL_PROPERTIES
+IsWindow
+IsIconic
+
+// U5 - window enumeration
+EnumWindows
+GetWindowTextLength
+GetWindowText
+IsWindowVisible
+IsWindowEnabled
+GetAncestor
+GetWindow
+GetLastActivePopup
+GetShellWindow
+GetWindowRect
+GetWindowThreadProcessId
+GetWindowDisplayAffinity
+WINDOW_DISPLAY_AFFINITY
+DwmGetWindowAttribute
+DWMWINDOWATTRIBUTE
+
+// U6 - cursor sampling
+GetCursorPos
+GetAsyncKeyState
+
+// U7 - display identity
+MonitorFromWindow
+GetMonitorInfo
+MONITORINFOEXW

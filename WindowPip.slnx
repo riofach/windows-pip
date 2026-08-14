@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WindowPip/WindowPip.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WindowPip.Tests/WindowPip.Tests.csproj" />
+  </Folder>
+</Solution>
