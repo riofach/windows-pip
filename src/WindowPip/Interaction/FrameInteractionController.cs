@@ -213,6 +213,13 @@ internal sealed class FrameInteractionController : IDisposable
         _frame.SetBounds(FrameGeometry.ClampIntoBounds(moved, VirtualScreen()));
     }
 
+    /// <summary>
+    /// Raised when a move or resize finishes. Persisting on this rather than on every
+    /// geometry change is the difference between one file write per drag and one per
+    /// mouse movement.
+    /// </summary>
+    public event Action? DragCompleted;
+
     private void EndDrag()
     {
         if (_drag is null)
@@ -222,6 +229,7 @@ internal sealed class FrameInteractionController : IDisposable
 
         _drag = null;
         FrameWindow.ReleaseMouse();
+        DragCompleted?.Invoke();
     }
 
     private void SetCursorForZone()

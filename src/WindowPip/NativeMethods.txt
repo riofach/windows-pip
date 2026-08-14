@@ -67,7 +67,18 @@ IDC_SIZENESW
 GetSystemMetrics
 SYSTEM_METRICS_INDEX
 
-// U7 - display identity
+// U7 - display identity, persistence, and scaling
 MonitorFromWindow
 GetMonitorInfo
 MONITORINFOEXW
+EnumDisplayMonitors
+GetDisplayConfigBufferSizes
+QueryDisplayConfig
+DisplayConfigGetDeviceInfo
+DISPLAYCONFIG_PATH_INFO
+DISPLAYCONFIG_MODE_INFO
+DISPLAYCONFIG_SOURCE_DEVICE_NAME
+DISPLAYCONFIG_TARGET_DEVICE_NAME
+QUERY_DISPLAY_CONFIG_FLAGS
+GetDpiForMonitor
+MONITOR_DPI_TYPE

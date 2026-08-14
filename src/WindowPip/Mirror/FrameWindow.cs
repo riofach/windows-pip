@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using Windows.Win32;
@@ -33,6 +34,8 @@ internal sealed class FrameWindow : IDisposable
     private const int WsExNoActivate = 0x08000000;
 
     private const int GwlExStyle = -20;
+
+    private const uint WmDpiChanged = 0x02E0;
 
     /// <summary>HWND_TOPMOST. CsWin32 does not surface the pseudo-handles as constants.</summary>
     private static HWND HwndTopmost => new(-1);
@@ -177,6 +180,15 @@ internal sealed class FrameWindow : IDisposable
 
     private nint OnMessage(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
     {
+        // The frame answers to the system about its own geometry; the interaction
+        // controller only ever hears about pointer input.
+        if (message == WmDpiChanged && lParam != 0)
+        {
+            OnDpiChanged(lParam);
+            handled = true;
+            return 0;
+        }
+
         if (Messages is not { } handler || !handler((uint)message, wParam, lParam))
         {
             return 0;
@@ -188,6 +200,28 @@ internal sealed class FrameWindow : IDisposable
         // and it is the one handled message whose return value carries meaning; the
         // button and move messages ignore it either way.
         return 1;
+    }
+
+    /// <summary>
+    /// Takes the rectangle the system suggests when the frame crosses onto a display
+    /// with a different scale factor (R17).
+    /// </summary>
+    /// <remarks>
+    /// The suggested rectangle is already the frame's current size scaled by the ratio
+    /// between the two displays, which is exactly the "same physical size" rule, and it
+    /// scales both axes equally so the aspect lock survives untouched. Computing it
+    /// here instead would be re-deriving what the system has already worked out, and
+    /// getting it subtly wrong at fractional scale factors.
+    /// </remarks>
+    private void OnDpiChanged(nint lParam)
+    {
+        var suggested = Marshal.PtrToStructure<RECT>(lParam);
+
+        SetBounds(new RectD(
+            suggested.left,
+            suggested.top,
+            suggested.right - suggested.left,
+            suggested.bottom - suggested.top));
     }
 
     private void SetVisible(bool visible)

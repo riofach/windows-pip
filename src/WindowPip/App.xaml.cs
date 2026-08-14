@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using WindowPip.Config;
 using WindowPip.Host;
@@ -55,6 +56,12 @@ public partial class App : Application
         _mirror.Attached += title => _interaction.Start(title);
         _mirror.Detached += () => _interaction.Stop();
 
+        // On drag release, not on every geometry change: one file write per drag
+        // rather than one per mouse movement (R15).
+        _interaction.DragCompleted += SaveFrameGeometry;
+
+        RestoreFrameGeometry();
+
         _hotkeys = new HotkeyRegistrar(_messageWindow.Handle);
         _hotkeys.Register(HotkeySpec.ParseOrDefault(Config.SummonHotkey, AppConfig.DefaultSummonHotkey), OnSummon);
         _hotkeys.Register(HotkeySpec.ParseOrDefault(Config.DetachHotkey, AppConfig.DefaultDetachHotkey), OnDetach);
@@ -82,8 +89,67 @@ public partial class App : Application
     /// <summary>R12, F4: detach without opening the picker.</summary>
     private void OnDetach() => _mirror?.Detach();
 
+    /// <summary>
+    /// Puts the frame back where it was left, on the display it was left on (R15, R17).
+    /// </summary>
+    /// <remarks>
+    /// Runs before any attach, so the aspect re-fit that attaching performs starts from
+    /// the restored position and width rather than from the default corner.
+    /// </remarks>
+    private void RestoreFrameGeometry()
+    {
+        if (_frame is null || !FramePlacement.IsUsable(Config.Frame))
+        {
+            return;
+        }
+
+        var saved = Config.Frame!;
+
+        // The recorded display when it is still attached, the primary one when it is
+        // not. A saved position belongs to the desktop rather than to a display, so a
+        // frame from an unplugged monitor carries coordinates pointing at nothing --
+        // which is what the containment inside FromConfig is there to rescue.
+        var display = DisplayIdentity.Find(saved.DisplayId) ?? DisplayIdentity.Primary();
+
+        // The target display's scale, not the frame's. At startup the frame has not
+        // moved yet, so its own scale is the primary display's -- and restoring a
+        // 150%-display frame at 100% would bring it back two-thirds the size it was
+        // left. Invisible on a single-monitor machine, which is why it is spelled out.
+        _frame.SetBounds(FramePlacement.FromConfig(saved, display.Scale, display.WorkArea));
+    }
+
+    private void SaveFrameGeometry()
+    {
+        if (_frame is null)
+        {
+            return;
+        }
+
+        Config = Config with
+        {
+            Frame = FramePlacement.ToConfig(
+                _frame.Bounds,
+                _frame.DpiScale,
+                DisplayIdentity.ForWindow(_frame.Handle)),
+        };
+
+        try
+        {
+            ConfigStore.Save(Config);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Losing a remembered position is not worth taking the app down for, and
+            // there is no window to report it in.
+        }
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
+        // The frame may have been moved by a DPI change or a monitor going away rather
+        // than by a drag, and neither of those raises DragCompleted.
+        SaveFrameGeometry();
+
         _interaction?.Dispose();
         _overlay?.Dispose();
         _mirror?.Dispose();

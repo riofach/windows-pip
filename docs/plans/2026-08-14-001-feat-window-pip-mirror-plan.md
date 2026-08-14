@@ -532,13 +532,14 @@ This is the expected shape, not a constraint. Per-unit file lists remain authori
 - **Files:** `src/WindowPip/Config/ConfigStore.cs`, `src/WindowPip/Config/AppConfig.cs`, `src/WindowPip/Mirror/FrameGeometry.cs`, `src/WindowPip/Mirror/FrameWindow.cs`, `tests/WindowPip.Tests/FrameGeometryTests.cs`, `tests/WindowPip.Tests/ConfigStoreTests.cs`
 - **Approach:**
   1. Persist geometry as logical units plus the hardware-derived display identity KTD7 requires, never device pixels and never a device name or screen index.
-  2. Handle the DPI-change message on the frame by rescaling to the suggested rectangle.
+  2. Handle the DPI-change message on the frame by taking the suggested rectangle as given. **Clarified in U7**: "rescaling to" invited computing it, and the system has already done that computation correctly, including at fractional scale factors. Taking it whole is also what retired `FrameGeometry.Rescale`, whose only two callers-in-waiting both turned out to have a better source of the answer.
   3. On startup, restore onto the recorded display when it is still attached, and fall back to the primary display when it is not.
 - **Test scenarios:**
   - Geometry saved at one scale factor and restored at another yields the same physical size.
   - A saved display identity that matches no attached display falls back to the primary display with the frame fully on screen.
   - A saved position that would place the frame entirely off screen is clamped back into visible bounds.
-  - A saved position partially off screen is clamped so the frame is fully visible.
+  - A saved position partially off screen is clamped so the frame is fully visible. **Note the difference from U6**, which was not spelled out and needed two functions rather than one: a live drag only has to stop the frame being lost entirely, because the user is holding it on purpose, while a restore has to bring it back wholly on screen, because nobody is holding it and a half-off frame reads as the tool having lost track of itself. `ClampIntoBounds` serves the first, `ContainInBounds` the second.
+  - Geometry restored onto a display whose scale differs from the one the app started on keeps its physical size. **Added in U7.** The scale must be read from the display being restored *to*, not from the frame, which at startup has not moved yet and reports the primary display's scale. Restoring a frame left on a 150% display would otherwise bring it back two-thirds the size, and the bug is invisible on a single-display machine.
   - Config written by U2's schema version still loads after this unit adds fields.
   - Manual: drag the frame between two monitors with different scaling and confirm it neither grows nor shrinks on screen.
   - Manual: restart the app and confirm the frame returns to the same corner at the same size.

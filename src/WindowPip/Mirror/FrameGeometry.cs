@@ -98,18 +98,35 @@ public static class FrameGeometry
     }
 
     /// <summary>
-    /// Rescales a rectangle between display scale factors, so the frame keeps its
-    /// physical size when it moves to a differently-scaled monitor (R17).
+    /// Pulls a rectangle wholly inside the given bounds, used when restoring a saved
+    /// position rather than during a drag.
     /// </summary>
-    public static RectD Rescale(RectD frame, double fromScale, double toScale)
+    /// <remarks>
+    /// Deliberately stricter than <see cref="ClampIntoBounds"/>, and the difference is
+    /// the requirement rather than taste. While dragging, hanging the frame off a
+    /// screen edge is something the user is doing on purpose and only needs to be
+    /// stopped short of losing it entirely. On restore nobody is holding it, and a
+    /// frame that comes back half off the edge reads as the tool having lost track of
+    /// itself. U7 asks for fully visible; U6's live drag asks for merely reachable.
+    /// <para>
+    /// A frame larger than the bounds is aligned to the top-left rather than pushed
+    /// off the opposite edge, so the part that survives is the part with the content.
+    /// </para>
+    /// </remarks>
+    public static RectD ContainInBounds(RectD frame, RectD bounds)
     {
-        if (fromScale <= 0 || toScale <= 0 || Math.Abs(fromScale - toScale) < double.Epsilon)
-        {
-            return frame;
-        }
+        var x = Math.Max(bounds.X, Math.Min(frame.X, bounds.Right - frame.Width));
+        var y = Math.Max(bounds.Y, Math.Min(frame.Y, bounds.Bottom - frame.Height));
 
-        var factor = toScale / fromScale;
-
-        return frame with { Width = frame.Width * factor, Height = frame.Height * factor };
+        return frame with { X = x, Y = y };
     }
+
+    // Rescale(frame, fromScale, toScale) lived here and has been removed in U7, not
+    // because it was wrong but because nothing can call it any more. It existed to
+    // keep the frame's physical size across a change of display scale, and both places
+    // that needed doing turned out to have a better source of the answer than
+    // arithmetic: a live scale change arrives as WM_DPICHANGED carrying the rectangle
+    // the system suggests, which is the same computation already done and correct at
+    // fractional scale factors, and a restore multiplies stored logical units by the
+    // target display's own scale rather than converting between two scales at all.
 }

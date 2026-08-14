@@ -102,23 +102,7 @@ public class FrameGeometryTests
         Assert.True(clamped.Right > screen.X);
     }
 
-    [Fact]
-    public void Rescale_KeepsPhysicalSizeAcrossScaleFactors()
-    {
-        // 320 logical units at 100% must become 480 at 150% to look the same size.
-        var frame = new RectD(0, 0, 320, 180);
-
-        var rescaled = FrameGeometry.Rescale(frame, fromScale: 1.0, toScale: 1.5);
-
-        Assert.Equal(480, rescaled.Width, 3);
-        Assert.Equal(270, rescaled.Height, 3);
-    }
-
-    [Fact]
-    public void Rescale_IsIdentityWhenScaleIsUnchanged()
-    {
-        var frame = new RectD(10, 20, 320, 180);
-
-        Assert.Equal(frame, FrameGeometry.Rescale(frame, 1.25, 1.25));
-    }
+    // Rescale's two tests went with it in U7. The behaviour they described is still
+    // covered, by FramePlacementTests.SavedAtOneScale_RestoredAtAnother_KeepsPhysicalSize,
+    // which asserts the same physical-size rule through the path that actually runs.
 }
