@@ -18,8 +18,6 @@ SetWindowPos
 WINDOW_EX_STYLE
 WINDOW_STYLE
 SET_WINDOW_POS_FLAGS
-SetLayeredWindowAttributes
-LAYERED_WINDOW_ATTRIBUTES_FLAGS
 
 // U4 - the mirror
 DwmRegisterThumbnail
@@ -47,9 +45,22 @@ WINDOW_DISPLAY_AFFINITY
 DwmGetWindowAttribute
 DWMWINDOWATTRIBUTE
 
-// U6 - cursor sampling
+// U6 - cursor sampling, drag capture, and cursor shape
 GetCursorPos
 GetAsyncKeyState
+VIRTUAL_KEY
+SetCapture
+ReleaseCapture
+LoadCursor
+SetCursor
+IDC_ARROW
+IDC_SIZEALL
+IDC_SIZEWE
+IDC_SIZENS
+IDC_SIZENWSE
+IDC_SIZENESW
+GetSystemMetrics
+SYSTEM_METRICS_INDEX
 
 // U7 - display identity
 MonitorFromWindow

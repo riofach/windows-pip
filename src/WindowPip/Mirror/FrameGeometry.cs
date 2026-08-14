@@ -9,12 +9,41 @@ public readonly record struct SizeD(double Width, double Height)
     public double AspectRatio => IsEmpty ? 16d / 9d : Width / Height;
 }
 
-/// <summary>A rectangle in logical units.</summary>
+/// <summary>A point, in the same units as the <see cref="RectD"/> it is compared against.</summary>
+public readonly record struct PointD(double X, double Y)
+{
+    public static PointD operator -(PointD a, PointD b) => new(a.X - b.X, a.Y - b.Y);
+}
+
+/// <summary>
+/// A rectangle. The units are the caller's: the frame's live geometry is device
+/// pixels, because that is what <c>SetWindowPos</c> and <c>GetCursorPos</c> both
+/// speak, while <see cref="Config.FrameGeometryConfig"/> persists the same shape in
+/// logical units so it survives a move to a differently-scaled display (KTD7).
+/// </summary>
+/// <remarks>
+/// Anything that mixes the two must convert explicitly, and the conversion is always
+/// the frame's current scale factor. <see cref="MirrorController"/> is the worked
+/// example: the configured minimum width is logical, so it is multiplied by
+/// <c>DpiScale</c> before meeting a device-pixel rectangle. Getting this wrong is
+/// invisible on a 100% display, which is exactly why it is written down here.
+/// </remarks>
 public readonly record struct RectD(double X, double Y, double Width, double Height)
 {
     public double Right => X + Width;
     public double Bottom => Y + Height;
     public SizeD Size => new(Width, Height);
+
+    /// <summary>
+    /// Half-open on the right and bottom edges, so adjacent rectangles never both
+    /// claim the same pixel.
+    /// </summary>
+    public bool Contains(PointD point) =>
+        point.X >= X && point.X < Right && point.Y >= Y && point.Y < Bottom;
+
+    /// <summary>Grows the rectangle by <paramref name="margin"/> on every side.</summary>
+    public RectD Inflate(double margin) =>
+        new(X - margin, Y - margin, Width + (margin * 2), Height + (margin * 2));
 }
 
 /// <summary>

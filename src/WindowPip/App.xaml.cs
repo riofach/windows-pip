@@ -4,7 +4,9 @@ using Windows.Win32;
 using Windows.Win32.Foundation;
 using WindowPip.Config;
 using WindowPip.Host;
+using WindowPip.Interaction;
 using WindowPip.Mirror;
+using WindowPip.Overlay;
 
 namespace WindowPip;
 
@@ -16,6 +18,8 @@ public partial class App : Application
     private TrayHost? _tray;
     private FrameWindow? _frame;
     private MirrorController? _mirror;
+    private OverlayWindow? _overlay;
+    private FrameInteractionController? _interaction;
 
     internal AppConfig Config { get; private set; } = new();
 
@@ -42,6 +46,16 @@ public partial class App : Application
         _frame = new FrameWindow();
         _mirror = new MirrorController(_frame, Config);
         _mirror.StatusChanged += text => _tray?.SetTooltip(text);
+
+        // Owned by the frame, so the window manager keeps it above without any
+        // topmost juggling (KTD5).
+        _overlay = new OverlayWindow(_frame.Handle);
+        _interaction = new FrameInteractionController(_frame, _overlay, Config, () => _mirror.SourceSize);
+
+        // Sampling is tied to having something to mirror: idle, the app runs no
+        // timers at all.
+        _mirror.Attached += title => _interaction.Start(title);
+        _mirror.Detached += () => _interaction.Stop();
 
         _hotkeys = new HotkeyRegistrar(_messageWindow.Handle);
         _hotkeys.Register(HotkeySpec.ParseOrDefault(Config.SummonHotkey, AppConfig.DefaultSummonHotkey), OnSummon);
@@ -143,6 +157,8 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _interaction?.Dispose();
+        _overlay?.Dispose();
         _mirror?.Dispose();
         _frame?.Dispose();
         _hotkeys?.Dispose();

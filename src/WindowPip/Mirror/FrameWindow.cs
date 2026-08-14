@@ -40,6 +40,12 @@ internal sealed class FrameWindow : IDisposable
     private readonly HwndSource _source;
     private bool _disposed;
 
+    /// <summary>
+    /// Handles a raw window message. Returns true when the message was consumed and
+    /// the default handling should be skipped.
+    /// </summary>
+    internal delegate bool MessageHandler(uint message, nint wParam, nint lParam);
+
     public FrameWindow()
     {
         _source = new HwndSource(new HwndSourceParameters("WindowPip.Frame")
@@ -71,9 +77,25 @@ internal sealed class FrameWindow : IDisposable
 
         // No RootVisual: WPF must not own these pixels (KTD2).
         _source.RootVisual = null;
+
+        _source.AddHook(OnMessage);
     }
 
     public IntPtr Handle => _source.Handle;
+
+    /// <summary>
+    /// Set by the interaction controller, and by nothing else. The frame stays dumb:
+    /// it forwards messages and does not interpret them.
+    /// </summary>
+    /// <remarks>
+    /// This exists because the frame is the only thing that *can* see these messages.
+    /// While it is click-through it receives none at all, which is the whole reason
+    /// hover is polled from outside (KTD4); but once the grab modifier drops
+    /// WS_EX_TRANSPARENT the window starts receiving real pointer input, and a drag
+    /// driven from that is smooth where one driven from the 100 ms poll would run at
+    /// ten frames a second.
+    /// </remarks>
+    internal MessageHandler? Messages { get; set; }
 
     /// <summary>Current placement in device pixels.</summary>
     public RectD Bounds { get; private set; } = new(0, 0, 320, 180);
@@ -127,6 +149,45 @@ internal sealed class FrameWindow : IDisposable
         }
 
         PInvoke.SetWindowLongPtr(hwnd, (WINDOW_LONG_PTR_INDEX)GwlExStyle, updated);
+
+        // Not optional, and not defensive. SetWindowLongPtr's own documentation says
+        // "certain window data is cached, so changes you make using SetWindowLongPtr
+        // will not take effect until you call the SetWindowPos function". This is the
+        // one style change the whole click-through requirement rests on (R8), so it
+        // does not get to depend on whether the cache happened to be cold.
+        PInvoke.SetWindowPos(
+            hwnd,
+            HWND.Null,
+            0, 0, 0, 0,
+            SET_WINDOW_POS_FLAGS.SWP_NOMOVE
+            | SET_WINDOW_POS_FLAGS.SWP_NOSIZE
+            | SET_WINDOW_POS_FLAGS.SWP_NOZORDER
+            | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE
+            | SET_WINDOW_POS_FLAGS.SWP_FRAMECHANGED);
+    }
+
+    /// <summary>
+    /// Routes pointer input to the frame until <see cref="ReleaseMouse"/>, so a drag
+    /// that travels off the frame keeps arriving. Without it, moving faster than the
+    /// window can follow drops the drag the moment the pointer outruns the frame.
+    /// </summary>
+    public void CaptureMouse() => PInvoke.SetCapture((HWND)_source.Handle);
+
+    public static void ReleaseMouse() => PInvoke.ReleaseCapture();
+
+    private nint OnMessage(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
+    {
+        if (Messages is not { } handler || !handler((uint)message, wParam, lParam))
+        {
+            return 0;
+        }
+
+        handled = true;
+
+        // TRUE, not zero. WM_SETCURSOR reads the result as "stop processing here",
+        // and it is the one handled message whose return value carries meaning; the
+        // button and move messages ignore it either way.
+        return 1;
     }
 
     private void SetVisible(bool visible)

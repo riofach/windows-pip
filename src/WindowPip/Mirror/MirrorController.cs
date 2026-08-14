@@ -40,6 +40,18 @@ internal sealed class MirrorController : IDisposable
     public event Action<string>? StatusChanged;
 
     /// <summary>
+    /// Raised when a mirror goes live, carrying the source's title. The interaction
+    /// layer starts sampling on this and stops on <see cref="Detached"/>, so with
+    /// nothing mirrored the app runs no timers at all.
+    /// </summary>
+    public event Action<string?>? Attached;
+
+    public event Action? Detached;
+
+    /// <summary>The source's shape, which aspect-locked resizing needs (KTD11).</summary>
+    public SizeD SourceSize => _mirror.SourceSize;
+
+    /// <summary>
     /// Attaches a new source, replacing any current one. Returns false when the
     /// window went away between being listed and being chosen.
     /// </summary>
@@ -67,6 +79,7 @@ internal sealed class MirrorController : IDisposable
 
         _watcher.Watch(source);
         SetState(MirrorState.Live, title);
+        Attached?.Invoke(title);
 
         return true;
     }
@@ -86,6 +99,7 @@ internal sealed class MirrorController : IDisposable
         _source = IntPtr.Zero;
         _sourceTitle = null;
         SetState(MirrorState.Idle, title: null);
+        Detached?.Invoke();
     }
 
     private void OnFrameGeometryChanged(RectD bounds)
