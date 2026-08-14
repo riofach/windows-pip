@@ -45,7 +45,7 @@ internal sealed class FrameWindow : IDisposable
         _source = new HwndSource(new HwndSourceParameters("WindowPip.Frame")
         {
             WindowStyle = WsPopup,
-            ExtendedWindowStyle = WsExTopmost | WsExToolWindow | WsExLayered | WsExNoActivate,
+            ExtendedWindowStyle = WsExTopmost | WsExToolWindow | WsExNoActivate,
             PositionX = 0,
             PositionY = 0,
             Width = 320,
@@ -53,15 +53,21 @@ internal sealed class FrameWindow : IDisposable
             UsesPerPixelOpacity = false,
         });
 
-        // Load-bearing, and the single easiest thing in this whole project to omit:
-        // a WS_EX_LAYERED window stays invisible until one of the layered-attribute
-        // calls has been made, no matter what else is correct. Without it the mirror
-        // registers fine and nothing appears -- which reads as the mechanism failing.
-        PInvoke.SetLayeredWindowAttributes(
-            (HWND)_source.Handle,
-            crKey: default,
-            bAlpha: 255,
-            dwFlags: LAYERED_WINDOW_ATTRIBUTES_FLAGS.LWA_ALPHA);
+        // WS_EX_LAYERED is deliberately absent, against the plan's stated style set.
+        //
+        // Two things were established by reading the live window's ex-style rather
+        // than reasoning about it. First, HwndSource does not keep the bit: it is
+        // gone whether passed in the creation parameters or forced afterwards with
+        // SetWindowLongPtr, because WPF resets the extended style when it initialises
+        // its render target. Second, nothing in v1 needs it -- click-through comes
+        // from WS_EX_TRANSPARENT, which does not require layering, and the compositor
+        // renders the mirror without it. Layering is only needed for whole-window
+        // opacity, which no requirement asks for.
+        //
+        // The consequence is that SetLayeredWindowAttributes must not be called here:
+        // with the bit absent it fails silently, and its presence in the code would
+        // imply a style that is not actually set. If opacity is ever wanted, the bit
+        // has to be re-established after WPF finishes initialising, not at creation.
 
         // No RootVisual: WPF must not own these pixels (KTD2).
         _source.RootVisual = null;
