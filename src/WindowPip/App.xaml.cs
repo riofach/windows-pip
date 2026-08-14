@@ -1,12 +1,10 @@
-using System.Text;
 using System.Windows;
-using Windows.Win32;
-using Windows.Win32.Foundation;
 using WindowPip.Config;
 using WindowPip.Host;
 using WindowPip.Interaction;
 using WindowPip.Mirror;
 using WindowPip.Overlay;
+using WindowPip.Picker;
 
 namespace WindowPip;
 
@@ -71,89 +69,18 @@ public partial class App : Application
                 MessageBoxImage.Warning);
         }
 
-        AttachTemporarySource(e.Args);
     }
 
     private void OnMessage(WindowMessage message) => _hotkeys?.TryHandle(message);
 
-    /// <summary>U5 replaces this with the picker.</summary>
-    private void OnSummon() => AttachTemporarySource(Environment.GetCommandLineArgs()[1..]);
+    /// <summary>R10, F1: open the picker and mirror whatever it returns.</summary>
+    private void OnSummon() =>
+        PickerWindow.Open(
+            _mirror?.CurrentSource ?? IntPtr.Zero,
+            (handle, title) => _mirror?.Attach(handle, title));
 
     /// <summary>R12, F4: detach without opening the picker.</summary>
     private void OnDetach() => _mirror?.Detach();
-
-    // ---------------------------------------------------------------------
-    // TEMPORARY: source selection until U5's picker lands.
-    //
-    // Run with:  WindowPip.exe --source "mpv"
-    //
-    // Delete this method and its call sites in U5, the same way U1's spike is
-    // deleted -- it exists only so U4 can be exercised before a picker exists.
-    // ---------------------------------------------------------------------
-    private void AttachTemporarySource(string[] args)
-    {
-        var index = Array.IndexOf(args, "--source");
-        if (index < 0 || index + 1 >= args.Length)
-        {
-            return;
-        }
-
-        var needle = args[index + 1];
-        var match = FindWindowByTitle(needle);
-
-        if (match.handle == IntPtr.Zero)
-        {
-            _tray?.SetTooltip($"WindowPip — no window matching \"{needle}\"");
-            return;
-        }
-
-        _mirror?.Attach(match.handle, match.title);
-    }
-
-    private static unsafe (IntPtr handle, string title) FindWindowByTitle(string needle)
-    {
-        IntPtr found = IntPtr.Zero;
-        string foundTitle = string.Empty;
-
-        PInvoke.EnumWindows((hwnd, _) =>
-        {
-            if (!PInvoke.IsWindowVisible(hwnd))
-            {
-                return true;
-            }
-
-            var length = PInvoke.GetWindowTextLength(hwnd);
-            if (length == 0)
-            {
-                return true;
-            }
-
-            var buffer = new StringBuilder(length + 1);
-            fixed (char* p = new char[length + 1])
-            {
-                var copied = PInvoke.GetWindowText(hwnd, p, length + 1);
-                if (copied == 0)
-                {
-                    return true;
-                }
-
-                buffer.Append(new string(p, 0, copied));
-            }
-
-            var title = buffer.ToString();
-            if (title.Contains(needle, StringComparison.OrdinalIgnoreCase))
-            {
-                found = hwnd;
-                foundTitle = title;
-                return false;
-            }
-
-            return true;
-        },
-        default);
-
-        return (found, foundTitle);
-    }
 
     protected override void OnExit(ExitEventArgs e)
     {

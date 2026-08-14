@@ -51,6 +51,9 @@ internal sealed class MirrorController : IDisposable
     /// <summary>The source's shape, which aspect-locked resizing needs (KTD11).</summary>
     public SizeD SourceSize => _mirror.SourceSize;
 
+    /// <summary>What is mirrored now, so the picker can mark it in the list.</summary>
+    public IntPtr CurrentSource => _source;
+
     /// <summary>
     /// Attaches a new source, replacing any current one. Returns false when the
     /// window went away between being listed and being chosen.

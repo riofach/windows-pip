@@ -44,6 +44,11 @@ GetWindowDisplayAffinity
 WINDOW_DISPLAY_AFFINITY
 DwmGetWindowAttribute
 DWMWINDOWATTRIBUTE
+OpenProcess
+QueryFullProcessImageName
+PROCESS_ACCESS_RIGHTS
+GetForegroundWindow
+SetForegroundWindow
 
 // U6 - cursor sampling, drag capture, and cursor shape
 GetCursorPos

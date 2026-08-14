@@ -74,26 +74,27 @@ internal sealed unsafe class SourceWatcher : IDisposable
             IsWindow: true,
             IsVisible: PInvoke.IsWindowVisible(hwnd),
             IsIconic: PInvoke.IsIconic(hwnd),
-            IsCloaked: IsCloaked(hwnd),
+            IsCloaked: CloakValue(handle) != 0,
             Size: size);
     }
 
     /// <summary>
     /// A nonzero cloak value means the window is alive but not being composited --
-    /// a suspended store app, or one sitting on another virtual desktop.
+    /// a suspended store app, or one sitting on another virtual desktop. Shared with
+    /// the picker's enumerator, which needs the same question answered the same way.
     /// </summary>
-    private static bool IsCloaked(HWND hwnd)
+    internal static uint CloakValue(IntPtr handle)
     {
         uint cloaked = 0;
         var hr = PInvoke.DwmGetWindowAttribute(
-            hwnd,
+            (HWND)handle,
             DWMWINDOWATTRIBUTE.DWMWA_CLOAKED,
             &cloaked,
             sizeof(uint));
 
         // The call fails on some windows; treating those as not cloaked matches
         // Microsoft's own capture sample.
-        return hr.Succeeded && cloaked != 0;
+        return hr.Succeeded ? cloaked : 0;
     }
 
     private void Poll()
