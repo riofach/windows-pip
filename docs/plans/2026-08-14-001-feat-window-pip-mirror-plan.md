@@ -196,10 +196,10 @@ flowchart TB
 
 None.
 
-**Deferred to implementation**
+**Deferred to implementation — both now answered**
 
-- The exact pixel value of the size threshold below which hover controls are suppressed. Starts as a config value with a default and gets tuned against a real frame.
-- Whether a source cloaked but not minimized — a suspended store app — should read as unavailable or as not-updating. Both are defensible; U4 decides against real behavior and records the choice.
+- ~~The exact pixel value of the size threshold below which hover controls are suppressed.~~ **Answered in U6: 200 logical pixels of frame width**, as `AppConfig.DefaultControlThresholdWidth`, and it stays a config value so it can be retuned without a rebuild. Logical rather than device pixels, so the threshold means the same apparent size on every display. Still wants tuning against a real frame in daily use; the number is a starting point, not a measurement.
+- ~~Whether a source cloaked but not minimized — a suspended store app — should read as unavailable or as not-updating.~~ **Answered in U4: not-updating.** A suspended store app still has a window and can come back, so calling it gone would tear down a mirror that is about to become valid again; but it is genuinely not producing frames while cloaked, so calling it live would leave the user looking at a frozen image believing it current, which is the exact hazard R18 exists to defuse. The rule lives in `SourceState.Classify`. Note this is the *watcher's* answer for an already-attached source; the picker's is separate and stricter, because a cloaked window is excluded from the list outright (KTD6).
 
 ### Sources / Research
 
